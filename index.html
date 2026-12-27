@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NexoClips — App de Cliperos</title>
-  <link rel="manifest" href="clips-manifest.json" />
+  <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
@@ -195,7 +195,7 @@
     }, 1500);
     guardar(); renderShop();
 
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./clips-sw.js");
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
     let deferredPrompt = null;
     const btnInstall = document.getElementById("btnInstallApp");
     window.addEventListener("beforeinstallprompt", e => {
