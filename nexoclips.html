@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexoClips — App de Cliperos</title>
+  <link rel="manifest" href="clips-manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #090d16; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; }
+    header { background: #0f172a; border-bottom: 1px solid #1e293b; padding: 12px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; }
+    .logo { font-size: 18px; font-weight: 800; color: #38bdf8; display: flex; align-items: center; gap: 10px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+    .pill { background: #1e293b; border: 1px solid #334155; padding: 5px 11px; border-radius: 99px; font-weight: 700; }
+    .money { background: #064e3b; border-color: #10b981; color: #6ee7b7; }
+    .main { max-width: 960px; width: 100%; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+    .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 14px; padding: 14px; }
+    h2 { font-size: 15px; margin-bottom: 10px; color: #e2e8f0; }
+    .upload-box { display: flex; flex-direction: column; gap: 8px; }
+    input[type="text"], input[type="file"] { background: #1e293b; border: 1px solid #334155; color: #fff; padding: 9px 11px; border-radius: 8px; font-size: 13px; }
+    .btn { background: #0284c7; color: #fff; border: none; border-radius: 8px; padding: 10px 14px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .btn:hover { opacity: 0.9; }
+    .btn.green { background: #059669; }
+    .btn.amber { background: #d97706; }
+    .feed { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+    .clip-item { background: #1e293b; border-radius: 12px; overflow: hidden; border: 1px solid #334155; }
+    video { width: 100%; max-height: 260px; background: #000; display: block; }
+    .clip-info { padding: 10px 12px; }
+    .clip-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+    .clip-meta { font-size: 12px; color: #94a3b8; display: flex; justify-content: space-between; }
+    .comments { background: #0f172a; padding: 8px 12px; border-top: 1px solid #334155; max-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+    .cmt { padding: 4px 8px; border-radius: 6px; background: #1e293b; }
+    .cmt b { color: #38bdf8; }
+    .cmt.real b { color: #facc15; }
+    .shop-item { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 9px 11px; border-radius: 8px; margin-bottom: 8px; font-size: 12px; }
+    .lvl-bar { height: 8px; background: #1e293b; border-radius: 99px; overflow: hidden; margin: 8px 0; }
+    .lvl-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); width: 5%; transition: width 0.3s; }
+    @media (max-width: 768px) { .main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <span>🎬 NexoClips</span>
+      <button id="btnInstallApp" class="btn green" style="padding:5px 10px;font-size:12px;">📲 Descargar App</button>
+    </div>
+    <div class="stats">
+      <span class="pill" id="faseBadge">🤖 Fase 1: Solo NPCs</span>
+      <span class="pill" id="viewsBadge">👁️ 0 views</span>
+      <span class="pill money" id="saldoBadge">💵 $1.00</span>
+    </div>
+  </header>
+  <div class="main">
+    <div>
+      <div class="card">
+        <h2>📤 Subir Nuevo Clip (Cada 100 views = Pago automático)</h2>
+        <div class="upload-box">
+          <input type="text" id="clipTitle" maxlength="60" placeholder="Título épico de tu clip (ej: Mi jugada imposible en 1v4)..." />
+          <input type="file" id="clipFile" accept="video/*" />
+          <button id="btnPublish" class="btn green">🚀 Publicar Clip Ahora</button>
+        </div>
+      </div>
+      <div id="feed" class="feed"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card">
+        <h2>📈 Tu Carrera de Clipero</h2>
+        <p id="careerDesc" style="font-size:12px;color:#94a3b8;">Empiezas con $1.00. Llega a 1,000 views para atraer espectadores reales.</p>
+        <div class="lvl-bar"><div id="lvlFill" class="lvl-fill"></div></div>
+        <p style="font-size:12px;color:#cbd5e1;">Tarifa actual: <b id="rateTxt">$0.50</b> cada 100 views · Suscriptores: <b id="subsTxt">1</b></p>
+      </div>
+      <div class="card">
+        <h2>🛠️ Estudio & Mejoras de Clipero</h2>
+        <div id="shopList"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    let save = null;
+    try { save = JSON.parse(localStorage.getItem("nexoclips_save_v1")); } catch (_) {}
+    const st = {
+      saldo: save?.saldo ?? 1.00,
+      totalViews: save?.totalViews ?? 0,
+      subs: save?.subs ?? 1,
+      rate100: save?.rate100 ?? 0.50,
+      vel: save?.vel ?? 1,
+      clips: Array.of()
+    };
+    const mejoras = Array.of(
+      { id: "mic", nom: "🎙️ Micrófono Gamer", desc: "+$0.50 por cada 100 views", precio: 3, fn: () => { st.rate100 += 0.5; } },
+      { id: "edit", nom: "✂️ Editor de Cortes", desc: "2x velocidad de vistas", precio: 8, fn: () => { st.vel += 1; } },
+      { id: "cam", nom: "📷 Cámara 4K Pro", desc: "+$1.50 por cada 100 views", precio: 20, fn: () => { st.rate100 += 1.5; } },
+      { id: "viral", nom: "🔥 Algoritmo Viral", desc: "3x alcance de audiencia real", precio: 50, fn: () => { st.vel += 3; } }
+    );
+    const npcsCmt = Array.of("Mateo (IQ 165)", "Luna", "Leo", "Valeria", "Tomás", "Sofía");
+    const realesCmt = Array.of("xX_GamerPro_Xx", "SantiClips", "Camila_YT", "ElTioDelChat", "MatiVlogs", "NexoFan99");
+    const guardar = () => {
+      document.getElementById("saldoBadge").textContent = `💵 $${st.saldo.toFixed(2)}`;
+      document.getElementById("viewsBadge").textContent = `👁️ ${st.totalViews.toLocaleString()} views`;
+      document.getElementById("subsTxt").textContent = st.subs.toLocaleString();
+      document.getElementById("rateTxt").textContent = `$${st.rate100.toFixed(2)}`;
+      const esReal = st.totalViews >= 1000;
+      document.getElementById("faseBadge").textContent = esReal ? "🌍 Fase 2: Audiencia Real" : "🤖 Fase 1: Solo NPCs";
+      document.getElementById("careerDesc").textContent = esReal ? "¡Ya eres Clipero verificado! Gente real está viendo y compartiendo tus clips." : `Faltan ${Math.max(0, 1000 - st.totalViews)} views para desbloquear audiencia real.`;
+      document.getElementById("lvlFill").style.width = `${Math.min(100, (st.totalViews / 23000) * 100)}%`;
+      try { localStorage.setItem("nexoclips_save_v1", JSON.stringify({ saldo: st.saldo, totalViews: st.totalViews, subs: st.subs, rate100: st.rate100, vel: st.vel })); } catch (_) {}
+    };
+    const renderShop = () => {
+      const box = document.getElementById("shopList");
+      box.innerHTML = "";
+      mejoras.forEach(m => {
+        const row = document.createElement("div");
+        row.className = "shop-item";
+        row.innerHTML = `<div><b>${m.nom}</b><div style="color:#94a3b8;font-size:11px;">${m.desc}</div></div><button class="btn amber">$${m.precio}</button>`;
+        row.querySelector("button").onclick = () => {
+          if (st.saldo >= m.precio) { st.saldo -= m.precio; m.fn(); m.precio = Math.round(m.precio * 1.8); guardar(); renderShop(); }
+          else alert("Te falta saldo. ¡Sigue subiendo clips y acumulando cada 100 views!");
+        };
+        box.appendChild(row);
+      });
+    };
+    async function generarComentarioIA(titulo, autor, esReal) {
+      const prompt = `Eres ${autor} viendo un clip titulado "${titulo}". Escribe un comentario corto de espectador en español (máximo 9 palabras y 1 emoji).`;
+      try {
+        const res = await fetch("https://pollinations.ai" + encodeURIComponent(prompt));
+        const txt = (await res.text()).trim().replace(/^["']|["']$/g, "");
+        return txt.slice(0, 75) || "¡Tremendo clip, directo a recomendados! 🔥";
+      } catch (_) {
+        return esReal ? "¡Jajaja buenísima esa parte, me suscribo! 🔥" : "¡Qué buen clip, saludo desde NPC Town! ✨";
+      }
+    }
+    document.getElementById("btnPublish").onclick = () => {
+      const tit = document.getElementById("clipTitle").value.trim();
+      const file = document.getElementById("clipFile").files[0];
+      if (!tit || !file) return alert("Ponle un título y selecciona un video de tu dispositivo.");
+      const url = URL.createObjectURL(file);
+      const clip = { id: Date.now(), tit, url, views: 0, pagadas: 0, cmts: Array.of() };
+      st.clips.unshift(clip);
+      document.getElementById("clipTitle").value = "";
+      document.getElementById("clipFile").value = "";
+      renderFeed();
+    };
+    const renderFeed = () => {
+      const feed = document.getElementById("feed");
+      feed.innerHTML = "";
+      st.clips.forEach(c => {
+        const el = document.createElement("div");
+        el.className = "clip-item";
+        el.innerHTML = `<video src="${c.url}" controls></video><div class="clip-info"><div class="clip-title">${c.tit}</div><div class="clip-meta"><span id="v-${c.id}">👁️ ${c.views} views</span><span id="p-${c.id}" style="color:#6ee7b7;">Pagado: $${(c.pagadas * st.rate100).toFixed(2)}</span></div></div><div class="comments" id="c-${c.id}"></div>`;
+        feed.appendChild(el);
+        const cBox = document.getElementById(`c-${c.id}`);
+        c.cmts.forEach(cm => {
+          const d = document.createElement("div");
+          d.className = "cmt" + (cm.real ? " real" : "");
+          d.innerHTML = `<b>${cm.autor}${cm.real ? " ✓" : " (NPC)"}:</b> ${cm.txt}`;
+          cBox.appendChild(d);
+        });
+      });
+    };
+    setInterval(() => {
+      st.clips.forEach(c => {
+        const inc = Math.floor((8 + Math.random() * 18) * st.vel * (st.totalViews >= 1000 ? 2.5 : 1));
+        c.views += inc;
+        st.totalViews += inc;
+        const bloques100 = Math.floor(c.views / 100);
+        if (bloques100 > c.pagadas) {
+          const nuevos = bloques100 - c.pagadas;
+          c.pagadas = bloques100;
+          st.saldo += nuevos * st.rate100;
+          st.subs += nuevos * (st.totalViews >= 1000 ? 12 : 3);
+        }
+        const vEl = document.getElementById(`v-${c.id}`);
+        const pEl = document.getElementById(`p-${c.id}`);
+        if (vEl) vEl.textContent = `👁️ ${c.views.toLocaleString()} views`;
+        if (pEl) pEl.textContent = `Pagado: $${(c.pagadas * st.rate100).toFixed(2)}`;
+        if (Math.random() < 0.28 && c.cmts.length < 25) {
+          const esReal = st.totalViews >= 1000 && Math.random() < 0.65;
+          const pool = esReal ? realesCmt : npcsCmt;
+          const autor = pool.at(Math.floor(Math.random() * pool.length));
+          generarComentarioIA(c.tit, autor, esReal).then(txt => {
+            c.cmts.push({ autor, txt, real: esReal });
+            const cBox = document.getElementById(`c-${c.id}`);
+            if (cBox) {
+              const d = document.createElement("div");
+              d.className = "cmt" + (esReal ? " real" : "");
+              d.innerHTML = `<b>${autor}${esReal ? " ✓" : " (NPC)"}:</b> ${txt}`;
+              cBox.appendChild(d);
+              cBox.scrollTop = cBox.scrollHeight;
+            }
+          });
+        }
+      });
+      guardar();
+    }, 1500);
+    guardar(); renderShop();
+
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./clips-sw.js");
+    let deferredPrompt = null;
+    const btnInstall = document.getElementById("btnInstallApp");
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+    btnInstall.onclick = async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === "accepted") btnInstall.textContent = "✅ App Instalada";
+        deferredPrompt = null;
+      } else {
+        alert("📲 Para instalar NexoClips gratis en este dispositivo:\n\n• En Chrome / Edge / Android: Abre el menú (⋮) y toca 'Instalar aplicación' o 'Añadir a pantalla de inicio'.\n• En iPhone (Safari): Toca Compartir (↑) y elige 'Añadir a pantalla de inicio'.");
+      }
+    };
+  </script>
+</body>
+</html>
