@@ -1,7 +1,7 @@
 {
   "name": "NexoClips — App de Cliperos",
   "short_name": "NexoClips",
-  "start_url": "./nexoclips.html",
+  "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#090d16",
   "theme_color": "#0f172a",
